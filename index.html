@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>必要之輕 | Reflection</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1410;
+    min-height: 100vh;
+    font-family: 'Caveat', cursive;
+    cursor: crosshair;
+    overflow-x: hidden;
+  }
+
+  /* 深夜木紋桌面 */
+  .desk {
+    position: fixed;
+    inset: 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.04) 0px, transparent 1px, transparent 100px),
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.04) 0px, transparent 1px, transparent 100px),
+      radial-gradient(ellipse at 75% 85%, rgba(100,70,50,0.3) 0%, transparent 55%),
+      radial-gradient(ellipse at 25% 15%, rgba(130,100,70,0.15) 0%, transparent 45%),
+      #2a1f15;
+    z-index: 0;
+  }
+
+  /* 暗角 */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(0,0,0,0.5) 100%);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* 紙張容器 */
+  .paper-wrapper {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    padding: 60px 20px 80px;
+    min-height: 100vh;
+  }
+
+  /* 那張被攤開的紙 */
+  .paper {
+    width: 100%;
+    max-width: 720px;
+    background: #f0ece3;
+    position: relative;
+    padding: 55px 50px 70px;
+    transform: rotate(-0.8deg);
+    box-shadow:
+      0 1px 1px rgba(0,0,0,0.08),
+      0 8px 20px rgba(0,0,0,0.12),
+      0 25px 60px rgba(0,0,0,0.25),
+      inset 0 0 120px rgba(139, 125, 107, 0.06);
+    animation: breathe 12s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% { transform: rotate(-0.8deg) translateY(0) scale(1); }
+    33% { transform: rotate(-0.5deg) translateY(-3px) scale(1.001); }
+    66% { transform: rotate(-0.6deg) translateY(-1px) scale(1); }
+  }
+
+  /* 舊紙紋理 */
+  .paper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.06'/%3E%3C/svg%3E");
+    opacity: 0.8;
+    pointer-events: none;
+  }
+
+  /* 折痕 */
+  .crease {
+    position: absolute;
+    background: linear-gradient(90deg, transparent, rgba(0,0,0,0.035), transparent);
+    pointer-events: none;
+  }
+
+  /* 力透紙背 */
+  .ghost {
+    position: absolute;
+    top: 55px;
+    left: 50px;
+    right: 50px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.5rem;
+    line-height: 2.4;
+    color: #c0b8a8;
+    opacity: 0.035;
+    transform: scaleY(-1) rotate(1deg);
+    pointer-events: none;
+    z-index: 0;
+    user-select: none;
+  }
+
+  .content {
+    position: relative;
+    z-index: 2;
+    color: #3a3a3a;
+    font-size: 1.55rem;
+    line-height: 2.3;
+  }
+
+  .line {
+    position: relative;
+    display: block;
+    margin-bottom: 0.1rem;
+    transition: all 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(12px) rotate(var(--rotate, 0deg));
+    letter-spacing: 0.01em;
+  }
+
+  .line.visible {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) rotate(var(--rotate, 0deg));
+  }
+
+  /* 鋼筆 — 力透紙背 */
+  .ink-heavy {
+    font-weight: 700;
+    font-size: 1.9rem;
+    color: #1f1f1f;
+    letter-spacing: 0.03em;
+    text-shadow: 0 0 1px rgba(0,0,0,0.05);
+  }
+
+  /* 鉛筆 — 猶豫與試探 */
+  .ink-pencil {
+    font-weight: 400;
+    font-size: 1.35rem;
+    color: #9a9a9a;
+    --rotate: -0.8deg;
+  }
+
+  /* 淡墨 — 快要放棄的字句 */
+  .ink-faded {
+    opacity: 0.45;
+    font-size: 1.3rem;
+    color: #b0b0b0;
+    filter: blur(0.6px);
+    --rotate: 0.5deg;
+  }
+
+  /* 墨水暈染 */
+  @keyframes bleed {
+    0% { text-shadow: 0 0 0 transparent; }
+    50% { text-shadow: 0 0 12px rgba(60,50,40,0.15); }
+    100% { text-shadow: 0 0 3px rgba(60,50,40,0.08); }
+  }
+
+  .bleeding {
+    animation: bleed 4s ease-in-out infinite;
+  }
+
+  /* 螢光筆 */
+  .highlight {
+    position: relative;
+    display: inline-block;
+  }
+
+  .highlight::before {
+    content: '';
+    position: absolute;
+    left: -10px;
+    right: -10px;
+    top: 10%;
+    bottom: 10%;
+    background: rgba(255, 235, 59, 0.32);
+    border-radius: 3px;
+    z-index: -1;
+    transform: rotate(-1.5deg) skewX(-3deg);
+    filter: url(#rough);
+    animation: markerPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes markerPulse {
+    0%, 100% { background: rgba(255, 235, 59, 0.32); }
+    50% { background: rgba(255, 235, 59, 0.52); }
+  }
+
+  /* 被劃掉的 */
+  .crossed {
+    position: relative;
+    color: #aaa;
+    --rotate: -0.3deg;
+  }
+
+  .crossed::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: 55%;
+    height: 1.2px;
+    background: rgba(180, 80, 80, 0.35);
+    transform: rotate(-1deg);
+    border-radius: 1px;
+  }
+
+  /* 被圈起的 */
+  .circled {
+    position: relative;
+    display: inline-block;
+  }
+
+  .circled::after {
+    content: '';
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    top: -4px;
+    bottom: -4px;
+    border: 1.5px solid rgba(50, 50, 50, 0.25);
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    transform: rotate(-3deg);
+  }
+
+  /* 角落的時間戳 */
+  .timestamp {
+    position: absolute;
+    bottom: 25px;
+    right: 40px;
+    font-size: 0.9rem;
+    color: #bbb;
+    opacity: 0.5;
+    transform: rotate(-2deg);
+    z-index: 2;
+  }
+
+  canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .filters {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  @media (max-width: 600px) {
+    .paper {
+      padding: 40px 28px 60px;
+      transform: rotate(-0.3deg);
+    }
+    .content {
+      font-size: 1.3rem;
+      line-height: 2.1;
+    }
+    .ink-heavy {
+      font-size: 1.6rem;
+    }
+    .ink-pencil, .ink-faded {
+      font-size: 1.15rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<svg class="filters">
+  <defs>
+    <filter id="rough">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="4" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="desk"></div>
+<div class="vignette"></div>
+
+<div class="paper-wrapper">
+  <div class="paper">
+    <!-- 折痕 -->
+    <div class="crease" style="width: 150%; height: 1.5px; top: 30%; left: -25%; transform: rotate(22deg);"></div>
+    <div class="crease" style="width: 150%; height: 1px; top: 68%; left: -25%; transform: rotate(-12deg); opacity: 0.6;"></div>
+    <div class="crease" style="width: 1px; height: 150%; top: -25%; left: 72%; transform: rotate(4deg); opacity: 0.4;"></div>
+
+    <!-- 力透紙背 -->
+    <div class="ghost">
+      Work is work. Not Art. Simplicity. Communication. Necessity. You can never satisfy everyone.
+    </div>
+
+    <div class="content">
+      <div class="line ink-heavy bleeding" data-delay="0">Work is work. Not Art.</div>
+      <div class="line" data-delay="900">What client need is <span class="circled">Simplicity</span>.</div>
+      <div class="line" data-delay="1400">Art is Art. Not Work.</div>
+      <div class="line ink-pencil" data-delay="1900">Not complexity.</div>
+      <div class="line ink-pencil" data-delay="2400">Complexity is the thing for developer and designer.</div>
+      <div class="line ink-heavy" data-delay="3400">Simplicity, usability and readability</div>
+      <div class="line ink-heavy bleeding" data-delay="3900">is the value of the product.</div>
+
+      <div class="line" style="margin-top: 1.8rem;" data-delay="4800">Identifying issues........</div>
+      <div class="line ink-faded" data-delay="5200">'Simplicity'</div>
+      <div class="line ink-faded" data-delay="5600">Am I not smart??? No.</div>
+      <div class="line" data-delay="6100">Is 'Simplicity' the issues???</div>
+      <div class="line ink-heavy" data-delay="6800">Necessity.</div>
+      <div class="line" data-delay="7300">We must evaluate the necessity of this project.</div>
+
+      <div class="line ink-faded" style="margin-top: 1.8rem;" data-delay="8200">Trusting issues???</div>
+      <div class="line" data-delay="8600"><span class="highlight">"Communication"</span>.</div>
+      <div class="line ink-faded" data-delay="9000">(Maybe) "Society"</div>
+      <div class="line" data-delay="9400">"The workplace is not run by 'instruction'"</div>
+
+      <div class="line" style="margin-top: 1.8rem;" data-delay="10200">I am learning.</div>
+      <div class="line" data-delay="10600">I am just figuring out how things work.</div>
+      <div class="line ink-faded" data-delay="11000">The mechanisms of the system. <----- complexity.</div>
+      <div class="line" data-delay="11400">How things work. <--- That's how normal people talk.</div>
+
+      <div class="line ink-faded" style="margin-top: 1.8rem;" data-delay="12200">Your perfection is not others' perfection.</div>
+      <div class="line ink-faded" data-delay="12550">Your standard is not others' perfection.</div>
+      <div class="line ink-faded" data-delay="12900">Your efficient is not others' perfection.</div>
+
+      <div class="line" data-delay="13600">Consult before you work -> Annoyance/ Receptive???</div>
+      <div class="line" data-delay="14000">General/ Common practice.</div>
+      <div class="line ink-heavy" style="margin-top: 1.2rem;" data-delay="14800">You can never satisfy everyone.</div>
+    </div>
+
+    <div class="timestamp">~ 2:18 am</div>
+  </div>
+</div>
+
+<canvas id="atmosphere"></canvas>
+
+<script>
+  // 文字依序浮現
+  const lines = document.querySelectorAll('.line');
+  lines.forEach((line) => {
+    const delay = parseInt(line.dataset.delay) || 0;
+    const jitter = Math.random() * 200 - 100;
+    setTimeout(() => {
+      line.classList.add('visible');
+    }, delay + 800 + jitter);
+  });
+
+  // Canvas 氛圍層
+  const canvas = document.getElementById('atmosphere');
+  const ctx = canvas.getContext('2d');
+  let w, h;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const dust = [];
+  for (let i = 0; i < 50; i++) {
+    dust.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      size: Math.random() * 2.5 + 0.3,
+      speedX: (Math.random() - 0.5) * 0.15,
+      speedY: (Math.random() - 0.5) * 0.15,
+      opacity: Math.random() * 0.12 + 0.03
+    });
+  }
+
+  const mouse = { x: 0, y: 0 };
+  const trail = [];
+
+  document.addEventListener('mousemove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+
+    const paper = document.querySelector('.paper');
+    const rect = paper.getBoundingClientRect();
+    const margin = 30;
+
+    if (mouse.x >= rect.left - margin && mouse.x <= rect.right + margin &&
+        mouse.y >= rect.top - margin && mouse.y <= rect.bottom + margin) {
+      if (Math.random() > 0.5) {
+        trail.push({
+          x: mouse.x + (Math.random() - 0.5) * 20,
+          y: mouse.y + (Math.random() - 0.5) * 20,
+          size: Math.random() * 5 + 2,
+          opacity: 0.12,
+          life: 80
+        });
+      }
+    }
+  });
+
+  function animate() {
+    ctx.clearRect(0, 0, w, h);
+
+    dust.forEach(p => {
+      p.x += p.speedX;
+      p.y += p.speedY;
+      if (p.x < 0) p.x = w;
+      if (p.x > w) p.x = 0;
+      if (p.y < 0) p.y = h;
+      if (p.y > h) p.y = 0;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(210, 200, 180, ${p.opacity})`;
+      ctx.fill();
+    });
+
+    for (let i = trail.length - 1; i >= 0; i--) {
+      const t = trail[i];
+      t.life--;
+      t.size *= 0.965;
+      t.opacity *= 0.96;
+
+      if (t.life <= 0) {
+        trail.splice(i, 1);
+        continue;
+      }
+
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(90, 80, 70, ${t.opacity})`;
+      ctx.fill();
+    }
+
+    if (Math.random() > 0.97) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      const size = Math.random() * 2;
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(70, 60, 50, ${Math.random() * 0.08})`;
+      ctx.fill();
+    }
+
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // 目光聚焦
+  document.addEventListener('mousemove', (e) => {
+    const paper = document.querySelector('.paper');
+    const rect = paper.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right ||
+        e.clientY < rect.top || e.clientY > rect.bottom) return;
+
+    lines.forEach(line => {
+      if (!line.classList.contains('visible')) return;
+
+      const lineRect = line.getBoundingClientRect();
+      const centerX = lineRect.left + lineRect.width / 2;
+      const centerY = lineRect.top + lineRect.height / 2;
+      const dist = Math.hypot(e.clientX - centerX, e.clientY - centerY);
+      const maxDist = 130;
+
+      if (dist < maxDist) {
+        const intensity = 1 - dist / maxDist;
+        line.style.opacity = 0.3 + intensity * 0.7;
+        line.style.filter = `blur(${(1 - intensity) * 2}px)`;
+        line.style.transform = `translateX(${intensity * 4}px) rotate(calc(var(--rotate, 0deg) + ${intensity * 1}deg))`;
+      } else {
+        line.style.opacity = '';
+        line.style.filter = '';
+        line.style.transform = '';
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
